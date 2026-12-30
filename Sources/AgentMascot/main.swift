@@ -15,8 +15,6 @@ final class MascotView: NSView, NSTextFieldDelegate {
     var lastNotification = ""
     var lastReply = ""
     var lastPoll = Date.distantPast
-    var updating = false
-    var lastUpdateCheck = Date.distantPast
     var dragStart: NSPoint?
     var windowStart: NSPoint?
     var didDrag = false
@@ -44,37 +42,14 @@ final class MascotView: NSView, NSTextFieldDelegate {
         self.layer?.addSublayer(layer); player = p; playerLayer = layer
     }
 
-    func checkSelfUpdate() {
-        if updating || Date().timeIntervalSince(lastUpdateCheck) < 5 { return }
-        lastUpdateCheck = Date()
-        let fm = FileManager.default
-        let source = folderPath + "/main.swift", binary = folderPath + "/AgentMascot"
-        guard let s = (try? fm.attributesOfItem(atPath: source))?[.modificationDate] as? Date,
-              let b = (try? fm.attributesOfItem(atPath: binary))?[.modificationDate] as? Date,
-              s > b.addingTimeInterval(2) else { return }
-        updating = true
-        DispatchQueue.global(qos: .userInitiated).async {
-            let c = Process(); c.executableURL = URL(fileURLWithPath: "/usr/bin/swiftc")
-            c.arguments = [source, "-o", folderPath + "/AgentMascot.new"]
-            c.currentDirectoryURL = URL(fileURLWithPath: folderPath)
-            try? c.run(); c.waitUntilExit()
-            DispatchQueue.main.async {
-                if c.terminationStatus == 0 {
-                    try? fm.removeItem(atPath: binary)
-                    try? fm.moveItem(atPath: folderPath + "/AgentMascot.new", toPath: binary)
-                    let l = Process(); l.executableURL = URL(fileURLWithPath: binary)
-                    l.currentDirectoryURL = URL(fileURLWithPath: folderPath)
-                    try? l.run(); NSApp.terminate(nil)
-                } else { self.updating = false }
-            }
-        }
+    func readFirst(_ names: [String]) -> String? {
+        for n in names { if let t = try? String(contentsOfFile: folderPath + "/" + n, encoding: .utf8) { return t } }
+        return nil
     }
-
     func poll() {
-        checkSelfUpdate()
         if Date().timeIntervalSince(lastPoll) < 1 { return }
         lastPoll = Date()
-        if let raw = try? String(contentsOfFile: folderPath + "/stato.txt", encoding: .utf8) {
+        if let raw = readFirst(["status.txt", "stato.txt"]) {
             let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             if !text.isEmpty && text != lastStatus {
                 lastStatus = text
@@ -84,7 +59,7 @@ final class MascotView: NSView, NSTextFieldDelegate {
                 resizeForBubble(); needsDisplay = true
             }
         }
-        if let raw = try? String(contentsOfFile: folderPath + "/notifiche.txt", encoding: .utf8) {
+        if let raw = readFirst(["notifications.txt", "notifiche.txt"]) {
             let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             if !text.isEmpty && text != lastNotification {
                 lastNotification = text
@@ -92,7 +67,7 @@ final class MascotView: NSView, NSTextFieldDelegate {
                 resizeForBubble(); needsDisplay = true
             }
         }
-        if let raw = try? String(contentsOfFile: folderPath + "/risposta.txt", encoding: .utf8) {
+        if let raw = readFirst(["reply.txt", "risposta.txt"]) {
             let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             if !text.isEmpty && text != lastReply {
                 lastReply = text; working = false
@@ -182,8 +157,8 @@ final class MascotView: NSView, NSTextFieldDelegate {
     override func mouseUp(with event: NSEvent) {
         if !didDrag { openAgent() }
         if didDrag, let win = window {
-            UserDefaults.standard.set(win.frame.origin.x, forKey: "falcoX")
-            UserDefaults.standard.set(win.frame.origin.y, forKey: "falcoY")
+            UserDefaults.standard.set(win.frame.origin.x, forKey: "mascotX")
+            UserDefaults.standard.set(win.frame.origin.y, forKey: "mascotY")
         }
         dragStart = nil; windowStart = nil; didDrag = false
     }
@@ -224,7 +199,7 @@ final class MascotView: NSView, NSTextFieldDelegate {
         let text = (inputField?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         let stamp = ISO8601DateFormatter().string(from: Date())
-        try? (stamp + "\n" + text).write(toFile: folderPath + "/messaggio.txt", atomically: true, encoding: .utf8)
+        try? (stamp + "\n" + text).write(toFile: folderPath + "/message.txt", atomically: true, encoding: .utf8)
         inputField?.stringValue = ""
         inputPanel?.orderOut(nil)
         working = true
@@ -250,7 +225,7 @@ final class MascotView: NSView, NSTextFieldDelegate {
                 }
             }
         }
-        if let url = URL(string: "https://example.com") { NSWorkspace.shared.open(url) }
+        if let url = URL(string: "https://github.com/wordskey/agent-mascot") { NSWorkspace.shared.open(url) }
     }
 }
 
@@ -260,8 +235,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1512, height: 982)
         let defaults = UserDefaults.standard
         var origin = NSPoint(x: screen.maxX - 120, y: screen.maxY - 120)
-        if defaults.object(forKey: "falcoX") != nil {
-            origin = NSPoint(x: defaults.double(forKey: "falcoX"), y: defaults.double(forKey: "falcoY"))
+        if defaults.object(forKey: "mascotX") != nil {
+            origin = NSPoint(x: defaults.double(forKey: "mascotX"), y: defaults.double(forKey: "mascotY"))
         }
         window = NSWindow(contentRect: NSRect(origin: origin, size: NSSize(width: 96, height: 96)),
                           styleMask: [.borderless], backing: .buffered, defer: false)

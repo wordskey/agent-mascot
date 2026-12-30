@@ -10,8 +10,8 @@ Agent Mascot is agent-agnostic: your agent, Dots, a local agent, a Telegram bot,
 
 The mascot watches `~/.agent-mascot/`:
 
-- `stato.txt` — current status. Text containing words such as “Sto lavorando…”, “working” or “thinking” switches to the working animation and shows the text in a bubble under the mascot.
-- `notifiche.txt` — write a notification; it appears in the bubble for 30 seconds.
+- `status.txt` (or `stato.txt`) — current status. Text containing words such as “Sto lavorando…”, “working” or “thinking” switches to the working animation and shows the text in a bubble under the mascot.
+- `notifications.txt` (or `notifiche.txt`) — write a notification; it appears in the bubble for 30 seconds.
 - `idle.png` — your idle mascot image.
 - `working.mp4` — your working animation video.
 
@@ -19,15 +19,16 @@ Example:
 
 ```bash
 mkdir -p ~/.agent-mascot
-echo "Sto controllando le tue mail…" > ~/.agent-mascot/stato.txt
-echo "🔔 Delivery to schedule" > ~/.agent-mascot/notifiche.txt
+echo "Checking your mail…" > ~/.agent-mascot/status.txt
+echo "🔔 Delivery to schedule" > ~/.agent-mascot/notifications.txt
 ```
 
-## Build
+## Install (2 minutes)
 
 ```bash
-swiftc Sources/AgentMascot/main.swift -o AgentMascot
-./AgentMascot
+git clone https://github.com/wordskey/agent-mascot.git
+cd agent-mascot && ./install.sh
+~/.agent-mascot/AgentMascot
 ```
 
 ## Roadmap
