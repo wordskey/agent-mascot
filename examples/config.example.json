@@ -2,6 +2,7 @@
   "transparency": 0.72,
   "shape": "round",
   "size": 96,
+  "idleTimeoutSeconds": 30,
   "clickAction": "open-agent",
   "skills": [
     { "title": "Check mail", "command": "echo 'Check mail' > ~/.agent-mascot/comando.txt" },

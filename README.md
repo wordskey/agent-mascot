@@ -34,6 +34,7 @@ swiftc Sources/AgentMascot/main.swift -o AgentMascot
 
 - Settings for transparency, size, and shape: round, rounded square, or no frame.
 - Idle animation video (for example, your mascot playing a game).
+- Configurable idle timeout: after 30 seconds without agent activity or user interaction, the mascot returns to idle/standby animation.
 - Click menu with user-defined skills: check mail, daily briefing, search prices, organize files.
 - Skill actions via local command, file, or webhook, so any agent can plug in.
 - Windows and Linux versions.
